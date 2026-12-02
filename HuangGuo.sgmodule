@@ -1,6 +1,9 @@
 #!name=黄果去广告
-#!desc=暂时停用拦截，避免影响黄果网站正常访问；待确认独立广告接口后再添加规则
+#!desc=仅拒绝疑似推广日志上报接口，保留黄果正常业务域名
 #!category=去广告
 
-[Rule]
-# 暂不拦截业务域名 p18.okncekyb.cc
+[URL Rewrite]
+^https://p18\.okncekyb\.cc(?::443)?/api/client-logs(?:\?|$) - reject
+
+[MITM]
+hostname = %APPEND% p18.okncekyb.cc
