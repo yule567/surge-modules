@@ -1,14 +1,13 @@
 #!name=智能广告嗅探
-#!desc=V9.2 全量连接域名元数据观察与分类；不拦截、不上传、不启用 MITM，需人工核实
+#!desc=V10.0 连接行为分析：统计频率、短时突发、协议和端口变化；不拦截、不上传、不启用全站 MITM
 #!category=网络工具
 
 [Script]
-# 被动观察规则引擎到达此处的连接元数据；matched=false，继续原有规则匹配
-Ad-Probe-Domain = type=rule,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/ad-probe-domain.js,timeout=1
+Ad-Probe-Behavior = type=rule,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/ad-probe-domain.js,timeout=1
 Ad-Probe-Panel = type=generic,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/ad-probe-panel.js,timeout=3
 
 [Rule]
-SCRIPT,Ad-Probe-Domain,DIRECT
+SCRIPT,Ad-Probe-Behavior,DIRECT
 
 [Panel]
-Ad-Probe = title="智能广告嗅探 V9.2",content="正在观察连接域名",style=info,script-name=Ad-Probe-Panel,update-interval=30
+Ad-Probe = title="智能广告嗅探 V10.0",content="正在分析连接行为",style=info,script-name=Ad-Probe-Panel,update-interval=30
