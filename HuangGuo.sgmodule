@@ -3,6 +3,8 @@
 #!category=去广告
 
 [URL Rewrite]
+^https://p18\.okncekyb\.cc/assets/assets/splash_v3/app_logo\.png(?:\?|$) - reject
+^https://p18\.okncekyb\.cc/assets/assets/splash_v3/launch_splash_v2\.webp(?:\?|$) - reject
 ^https://p18\.okncekyb\.cc(?::443)?/api/client-logs(?:\?|$) - reject
 ^https://p18\.okncekyb\.cc(?::443)?/api/v1/content/short-drama/feed-ads(?:\?|$) - reject
 ^https?://54\.151\.193\.202:15212/api/eventTracking/batchReport\.json(?:\?|$) - reject
