@@ -1,1 +1,42 @@
-(function(){var k="adprobe_clean_http_v1",r=$request||{},s=$response||{},u=String(r.url||""),m=u.match(/^https?:\/\/([^/:?#]+)/i);if(!m){$done({});return;}var h=m[1].toLowerCase(),d={hosts:[]};try{var z=$persistentStore.read(k);if(z)d=JSON.parse(z);}catch(e){}var x=null;for(var i=0;i<d.hosts.length;i++)if(d.hosts[i].host===h)x=d.hosts[i];if(!x){x={host:h,requests:0,responses:0,paths:[],evidence:[],score:0};d.hosts.push(x);}x.responses++;var body=typeof s.body==="string"?s.body:"",obj=null;try{if(body)obj=JSON.parse(body);}catch(e){}var ev=[];function scan(v,n){if(!v||n>5)return;if(Array.isArray(v)){for(var i=0;i<Math.min(v.length,40);i++)scan(v[i],n+1);}else if(typeof v==="object"){var a=Object.keys(v);for(var j=0;j<Math.min(a.length,80);j++){var q=a[j],w=v[q];if(/is_ad|isad|sponsored|ad_info|ad_list|ad_items|adunit|creative_id|impression_id/i.test(q)&&(w===true||(typeof w==="number"&&w>0)||(typeof w==="string"&&w)))ev.push("JSON广告字段:"+q);scan(w,n+1);}}}if(obj)scan(obj,0);var path=u.replace(/^https?:\/\/[^/]+/i,"").split("?")[0];if(/impression|ad.?click|ad.?track|advert|sponsor|promotion/i.test(path))ev.push("路径疑似广告曝光/点击接口");for(var t=0;t<ev.length;t++)if(x.evidence.indexOf(ev[t])<0)x.evidence.push(ev[t]);x.score=x.evidence.length;x.label=x.score>=2?"存在广告内容证据":x.score===1?"广告接口候选":x.responses>=5?"未发现明确广告证据":"样本不足";$persistentStore.write(JSON.stringify(d),k);$done({});})();
+// Evidence classifier: no domain-name keyword gate, no raw bodies retained.
+(function(){
+ var K="adprobe_evidence_v2",r=$request||{},s=$response||{},u=String(r.url||""),m=/^https?:\/\/([^/:?#]+)/i.exec(u);
+ try{
+ if(!m)return;
+ var h=m[1].toLowerCase(),p=u.replace(/^https?:\/\/[^/]+/i,"").split(/[?#]/)[0],now=Date.now();
+ var db={hosts:[]};try{var z=JSON.parse($persistentStore.read(K)||"null");if(z&&Array.isArray(z.hosts))db=z;}catch(e){}
+ db.hosts=db.hosts.filter(function(x){return now-x.lastSeen<86400000;});
+ var x=db.hosts.find(function(v){return v.host===h;});
+ if(!x){x={host:h,count:0,parsed:0,signals:{},lastSeen:now};db.hosts.push(x);}
+ x.count++;x.lastSeen=now;
+ var evidence={},body=typeof s.body==="string"?s.body:"",obj=null,budget=2500;
+ function mark(k){evidence[k]=true;}
+ function active(v){return v===true||v===1||v==="1"||v==="true";}
+ function nonempty(v){return v!==null&&typeof v==="object"&&Object.keys(v).length>0;}
+ function ident(v){return typeof v==="string"&&v.trim().length>0&&v!=="0"&&v!=="false"||typeof v==="number"&&v>0;}
+ function scan(v,depth){
+ if(!v||typeof v!=="object"||depth>9||budget<=0)return;
+ var keys=Object.keys(v).slice(0,100),creative=false,placement=false,media=false,event=false;
+ for(var i=0;i<keys.length&&budget>0;i++){budget--;var k=keys[i],a=v[k],q=k.toLowerCase().replace(/[_-]/g,"");
+ if(/^(isad|isads|issponsored)$/.test(q)&&active(a))mark("flag");
+ if(/^(adlist|aditems|adinfo|admaterial|splashad|sponsoreditems)$/.test(q)&&nonempty(a))mark("payload");
+ if(/^(creativeid|adid)$/.test(q)&&ident(a))creative=true;
+ if(/^(adslot|adslotid|adunit|adunitid|placementid)$/.test(q)&&ident(a))placement=true;
+ if(/^(imageurl|videourl|mediaurl|asseturl)$/.test(q)&&typeof a==="string"&&/^https?:\/\//i.test(a))media=true;
+ if(/^(event|eventtype|action)$/.test(q)&&typeof a==="string"&&/^(impression|ad_impression|ad_click|adclick|ad_exposure)$/.test(a.toLowerCase()))event=true;
+ scan(a,depth+1);
+ }
+ if(creative&&placement)mark("creative");
+ if(creative&&placement&&media)mark("material");
+ if(event&&(creative||placement))mark("tracking");
+ }
+ try{if(body)obj=JSON.parse(body);}catch(e){}
+ if(obj&&typeof obj==="object"){x.parsed++;scan(obj,0);}
+ if(/\/(?:ad[s]?\/(?:impression|click|track)|ad[_-]?(?:impression|click|track)|impression[_-]?(?:track|report))(?:\/|$)/i.test(p))mark("endpoint");
+ if(/<VAST(?:\s|>)/i.test(body)&&/<(?:InLine|Wrapper)(?:\s|>)/i.test(body)&&/<(?:Impression|MediaFile)(?:\s|>)/i.test(body))mark("vast");
+ Object.keys(evidence).forEach(function(k){x.signals[k]=(x.signals[k]||0)+1;});
+ db.hosts.sort(function(a,b){return b.lastSeen-a.lastSeen;});db.hosts=db.hosts.slice(0,250);
+ if($persistentStore.write(JSON.stringify(db),K)===false)console.log("AdProbe: evidence write failed");
+ }catch(e){console.log("AdProbe: response analysis error");}
+ finally{$done({});}
+})();
