@@ -1,6 +1,6 @@
 // Evidence classifier: no domain-name keyword gate, no raw bodies retained.
 (function(){
- var K="adprobe_evidence_v2",r=$request||{},s=$response||{},u=String(r.url||""),m=/^https?:\/\/([^/:?#]+)/i.exec(u);
+ var K="adprobe_response_v3",r=$request||{},s=$response||{},u=String(r.url||""),m=/^https?:\/\/([^/:?#]+)/i.exec(u);
  try{
  if(!m)return;
  var h=m[1].toLowerCase(),p=u.replace(/^https?:\/\/[^/]+/i,"").split(/[?#]/)[0],now=Date.now();
@@ -31,9 +31,12 @@
  if(event&&(creative||placement))mark("tracking");
  }
  try{if(body)obj=JSON.parse(body);}catch(e){}
+ if(body){x.bodyCount=(x.bodyCount||0)+1;}
  if(obj&&typeof obj==="object"){x.parsed++;scan(obj,0);}
  if(/\/(?:ad[s]?\/(?:impression|click|track)|ad[_-]?(?:impression|click|track)|impression[_-]?(?:track|report))(?:\/|$)/i.test(p))mark("endpoint");
  if(/<VAST(?:\s|>)/i.test(body)&&/<(?:InLine|Wrapper)(?:\s|>)/i.test(body)&&/<(?:Impression|MediaFile)(?:\s|>)/i.test(body))mark("vast");
+ if(/<script\b[^>]*\bsrc=["\x27][^"\x27]*(?:pagead\/js\/adsbygoogle|securepubads\.g\.doubleclick\.net\/tag\/js\/gpt\.js)/i.test(body))mark("htmlad");
+ if(/<ins\b[^>]*\bclass=["\x27][^"\x27]*\badsbygoogle\b/i.test(body)&&/data-ad-slot\s*=/i.test(body))mark("htmlad");
  Object.keys(evidence).forEach(function(k){x.signals[k]=(x.signals[k]||0)+1;});
  db.hosts.sort(function(a,b){return b.lastSeen-a.lastSeen;});db.hosts=db.hosts.slice(0,250);
  if($persistentStore.write(JSON.stringify(db),K)===false)console.log("AdProbe: evidence write failed");
