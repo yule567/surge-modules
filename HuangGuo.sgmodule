@@ -1,9 +1,11 @@
 #!name=黄果去广告
-#!desc=仅拒绝疑似推广日志上报接口，保留黄果正常业务域名
+#!desc=精准拦截信息流广告及统计上报，保留正常业务接口
 #!category=去广告
 
 [URL Rewrite]
 ^https://p18\.okncekyb\.cc(?::443)?/api/client-logs(?:\?|$) - reject
+^https://p18\.okncekyb\.cc(?::443)?/api/v1/content/short-drama/feed-ads(?:\?|$) - reject
+^https?://54\.151\.193\.202:15212/api/eventTracking/batchReport\.json(?:\?|$) - reject
 
 [MITM]
-hostname = %APPEND% p18.okncekyb.cc
+hostname = %APPEND% p18.okncekyb.cc, 54.151.193.202
