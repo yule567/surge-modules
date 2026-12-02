@@ -1,20 +1,20 @@
 #!name=广告请求分析
-#!desc=V3.0 全域HTTPS MITM测试；请求及响应正文广告证据分析；可能影响其他脚本和网络连接；不上传、不拦截
+#!desc=V4.0 二进制及文本广告证据分析，ChatGPT和部分支付域名排除；仅本地统计
 #!category=网络工具
 
 [MITM]
-hostname = %APPEND% *:0
+hostname = %INSERT% -chatgpt.com:0, -*.chatgpt.com:0, -openai.com:0, -*.openai.com:0, -oaistatic.com:0, -*.oaistatic.com:0, -oaiusercontent.com:0, -*.oaiusercontent.com:0, -oaistatsig.com:0, -*.oaistatsig.com:0, -ai.com:0, -*.ai.com:0, -intercom.io:0, -*.intercom.io:0, -intercomcdn.com:0, -*.intercomcdn.com:0, -workos.com:0, -*.workos.com:0, -workoscdn.com:0, -*.workoscdn.com:0, -challenges.cloudflare.com:0, -*.challenges.cloudflare.com:0, -alipay.com:0, -*.alipay.com:0, -jdpay.com:0, -*.jdpay.com:0, -apple.com:0, -*.apple.com:0, -icloud.com:0, -*.icloud.com:0, -stripe.com:0, -*.stripe.com:0, -paypal.com:0, -*.paypal.com:0, *:0
 tcp-connection = true
 h2 = true
 
 [Script]
-AdProbe-Domain = type=rule,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/adprobe-domain.js?v=3,timeout=2
-AdProbe-HTTP-Request = type=http-request,pattern=^https?://,requires-body=true,max-size=-1,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/adprobe-http-request.js?v=3,timeout=3
-AdProbe-HTTP-Response = type=http-response,pattern=^https?://,requires-body=true,max-size=1048576,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/adprobe-http-response.js?v=3,timeout=5
-AdProbe-Panel = type=generic,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/adprobe-panel.js?v=3,timeout=3
+AdProbe-Domain = type=rule,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/adprobe-domain.js?v=4,timeout=2
+AdProbe-HTTP-Request = type=http-request,pattern=^https?://,requires-body=true,binary-body-mode=true,max-size=-1,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/adprobe-http-request.js?v=4,timeout=3
+AdProbe-HTTP-Response = type=http-response,pattern=^https?://,requires-body=true,binary-body-mode=true,max-size=1048576,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/adprobe-http-response.js?v=4,timeout=5
+AdProbe-Panel = type=generic,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/adprobe-panel.js?v=4,timeout=3
 
 [Rule]
 SCRIPT,AdProbe-Domain,DIRECT
 
 [Panel]
-AdProbe = title="广告请求分析 V3.0",content="等待证据",style=info,script-name=AdProbe-Panel,update-interval=30
+AdProbe = title="广告请求分析 V4.0",content="等待证据",style=info,script-name=AdProbe-Panel,update-interval=30
