@@ -1,6 +1,6 @@
 // Evidence classifier: no domain-name keyword gate, no raw bodies retained.
 (function(){
- var K="adprobe_response_v4",r=$request||{},s=$response||{},u=String(r.url||""),m=/^https?:\/\/([^/:?#]+)/i.exec(u);
+ var K="adprobe_response_v5",r=$request||{},s=$response||{},u=String(r.url||""),m=/^https?:\/\/([^/:?#]+)/i.exec(u);
  try{
  if(!m)return;
  var h=m[1].toLowerCase(),p=u.replace(/^https?:\/\/[^/]+/i,"").split(/[?#]/)[0],now=Date.now();
@@ -12,6 +12,24 @@
  x.count++;x.lastSeen=now;
  var evidence={},body=typeof s.body==="string"?s.body:"",obj=null,budget=2500;
  function mark(k){evidence[k]=true;}
+ // Inspect only selected headers and URL parameter names; never persist values.
+ function header(o,name){var a=(o&&o.headers)||{};var keys=Object.keys(a);for(var i=0;i<keys.length;i++)if(keys[i].toLowerCase()===name)return String(a[keys[i]]);return "";}
+ function campaign(url){var q=String(url||"").split("#")[0].split("?").slice(1).join("?");return q.split("&").some(function(pair){var i=pair.indexOf("=");if(i<0||!pair.slice(i+1))return false;var k=pair.slice(0,i);try{k=decodeURIComponent(k);}catch(e){}return /^(?:[a-z0-9]+_)?aff(?:iliate)?(?:_id)?$|^(?:gclid|fbclid|ttclid|msclkid|utm_campaign|utm_source|ad_id|adid|campaign_id|click_id)$/i.test(k);});}
+ var referer=header(r,"referer")||header(r,"referrer");
+ var attributed=campaign(u)||campaign(referer);
+ var post=/^(POST|PUT|PATCH)$/i.test(String(r.method||""));
+ var telemetry=/(?:^|\/)(?:client[-_]?logs?|logs?|telemetry|analytics|events?|track(?:ing)?|beacon|reports?|collect)(?:\/|$)/i.test(p);
+ var reqType=header(r,"content-type");
+ var structured=/json|protobuf|grpc|msgpack|x-www-form-urlencoded/i.test(reqType);
+ var status=Number(s.status||s.statusCode||0),cl=header(s,"content-length"),len=cl!==""?Number(cl):NaN;
+ var shortAck=status>=200&&status<300&&(status===204||(Number.isFinite(len)&&len>=0&&len<=64));
+ var dynamic=/dynamic|bypass|miss/i.test(header(s,"cf-cache-status")+" "+header(s,"x-cache"));
+ if(attributed)mark("attribution");
+ if(post&&telemetry){mark("telemetry");if(structured)mark("structuredPost");}
+ if(post&&telemetry&&attributed)mark("attributedTelemetry");
+ if(true&&post&&telemetry&&shortAck){mark("shortAck");if(status===202)mark("accepted");if(dynamic)mark("dynamic");if(attributed)mark("jointAttribution");}
+
+
  function active(v){return v===true||v===1||v==="1"||v==="true";}
  function nonempty(v){return v!==null&&typeof v==="object"&&Object.keys(v).length>0;}
  function ident(v){return typeof v==="string"&&v.trim().length>0&&v!=="0"&&v!=="false"||typeof v==="number"&&v>0;}
@@ -32,7 +50,7 @@
  if(event&&(creative||placement))mark("tracking");
  }
  
- var raw=s.body,bytes=typeof raw==="string"?null:raw instanceof Uint8Array?raw:null;
+ var raw=s.body,bytes=typeof raw==="string"?null:raw instanceof Uint8Array?raw:typeof ArrayBuffer!=="undefined"&&raw instanceof ArrayBuffer?new Uint8Array(raw):typeof ArrayBuffer!=="undefined"&&ArrayBuffer.isView(raw)?new Uint8Array(raw.buffer,raw.byteOffset,raw.byteLength):null;
  var format="unknown",dim=null;
  function ascii(a,b){var t="";for(var i=a;i<b&&i<bytes.length;i++)t+=String.fromCharCode(bytes[i]);return t;}
  function u16(i){return bytes[i]*256+bytes[i+1];}
@@ -54,7 +72,7 @@
  if(format==="PNG"||format==="GIF"||format==="JPEG"||format==="WebP"||format==="ISO媒体容器"||format==="WebM/EBML"||format==="gzip压缩")body="";
  }else if(body)format="文本";
  if(dim&&dim[0]>0&&dim[1]>0){x.mediaSizes=x.mediaSizes||{};var dk=dim.join("×");if(Object.keys(x.mediaSizes).length<12||x.mediaSizes[dk])x.mediaSizes[dk]=(x.mediaSizes[dk]||0)+1;}
- if(raw&&raw.length){x.bodyCount=(x.bodyCount||0)+1;x.formats=x.formats||{};x.formats[format]=(x.formats[format]||0)+1;}
+ if((bytes&&bytes.length)||(typeof raw==="string"&&raw.length)){x.bodyCount=(x.bodyCount||0)+1;x.formats=x.formats||{};x.formats[format]=(x.formats[format]||0)+1;}
  if(body&&/(?:\/(?:ad[s]?\/(?:impression|click|track)|ad[_-]?(?:impression|click|track)))(?:[/?\s"']|$)/i.test(body)&&/\b(?:creative[_-]?id|ad[_-]?id|ad[_-]?slot|placement[_-]?id)\b/i.test(body))mark("paired");
 
  try{if(!obj&&body)obj=JSON.parse(body);}catch(e){}
