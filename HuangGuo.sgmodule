@@ -3,6 +3,9 @@
 #!category=去广告
 
 [URL Rewrite]
+^https://new\.qnlycc\.cn/yk136/upload-images/d27/common/2026-11-27/6f7f0280a9745b1f1b02000a707c9828!720x0\.gif(?:\?|$) - reject
+^https://new\.qnlycc\.cn/hc237/uploads/default/other/2026-09-10/08aed4b33072d19f5ace3abcd757d507!720x0\.gif(?:\?|$) - reject
+^https://new\.qnlycc\.cn/yk136/upload-images/d27/common/2026-11-17/a60d69483234adfcab87cd6b67a7c609!720x0\.gif(?:\?|$) - reject
 ^https://p18\.okncekyb\.cc/assets/assets/splash_v3/app_logo\.png(?:\?|$) - reject
 ^https://p18\.okncekyb\.cc/assets/assets/splash_v3/launch_splash_v2\.webp(?:\?|$) - reject
 ^https://p18\.okncekyb\.cc(?::443)?/api/client-logs(?:\?|$) - reject
@@ -10,4 +13,4 @@
 ^https?://54\.151\.193\.202:15212/api/eventTracking/batchReport\.json(?:\?|$) - reject
 
 [MITM]
-hostname = %APPEND% p18.okncekyb.cc, 54.151.193.202
+hostname = %APPEND% p18.okncekyb.cc, 54.151.193.202, new.qnlycc.cn
