@@ -1,0 +1,6 @@
+#!name=黄果去广告
+#!desc=拒绝黄果疑似广告及推广追踪域名
+#!category=去广告
+
+[Rule]
+DOMAIN,p18.okncekyb.cc,REJECT
