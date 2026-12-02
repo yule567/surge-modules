@@ -1,15 +1,20 @@
 #!name=广告请求分析
-#!desc=证据版 V2.0：全量连接观察、已解密响应广告结构及行为证据评分；不拦截、不上传
+#!desc=V3.0 全域HTTPS MITM测试；请求及响应正文广告证据分析；可能影响其他脚本和网络连接；不上传、不拦截
 #!category=网络工具
 
+[MITM]
+hostname = %APPEND% *:0
+tcp-connection = true
+h2 = true
+
 [Script]
-AdProbe-Domain = type=rule,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/adprobe-domain.js?v=2,timeout=2
-AdProbe-HTTP-Request = type=http-request,pattern=^https?://,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/adprobe-http-request.js?v=2,timeout=3
-AdProbe-HTTP-Response = type=http-response,pattern=^https?://,requires-body=true,max-size=65536,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/adprobe-http-response.js?v=2,timeout=5
-AdProbe-Panel = type=generic,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/adprobe-panel.js?v=2,timeout=3
+AdProbe-Domain = type=rule,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/adprobe-domain.js?v=3,timeout=2
+AdProbe-HTTP-Request = type=http-request,pattern=^https?://,requires-body=true,max-size=-1,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/adprobe-http-request.js?v=3,timeout=3
+AdProbe-HTTP-Response = type=http-response,pattern=^https?://,requires-body=true,max-size=1048576,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/adprobe-http-response.js?v=3,timeout=5
+AdProbe-Panel = type=generic,script-path=https://raw.githubusercontent.com/yule567/surge-modules/main/adprobe-panel.js?v=3,timeout=3
 
 [Rule]
 SCRIPT,AdProbe-Domain,DIRECT
 
 [Panel]
-AdProbe = title="广告请求分析 V2.0",content="等待证据",style=info,script-name=AdProbe-Panel,update-interval=30
+AdProbe = title="广告请求分析 V3.0",content="等待证据",style=info,script-name=AdProbe-Panel,update-interval=30
