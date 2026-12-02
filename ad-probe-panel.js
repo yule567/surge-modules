@@ -1,4 +1,4 @@
-// 智能广告嗅探 V9.0 面板：被动域名观察 + V8.1 指定接口线索。
+// 智能广告嗅探 V9.1 面板：全量域名清单与候选分类。
 (function () {
   const KEY = "ad_probe_v9_domains";
   let domains = [];
@@ -13,37 +13,34 @@
     const data = raw ? JSON.parse(raw) : null;
     if (data && Array.isArray(data.items)) legacy = data.items;
   } catch (e) {}
-
   const fmt = function (t) {
     if (!t) return "—";
     const d = new Date(t);
     return (d.getMonth() + 1) + "/" + d.getDate() + " " +
       ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
   };
+  const order = { "广告候选": 0, "营销/追踪候选": 1, "未知/待分析": 2 };
   const ranked = domains.slice().sort(function (a, b) {
-    return (b.score || 0) - (a.score || 0) || (b.lastSeen || 0) - (a.lastSeen || 0);
+    return (order[a.category] === undefined ? 9 : order[a.category]) -
+      (order[b.category] === undefined ? 9 : order[b.category]) ||
+      (b.lastSeen || 0) - (a.lastSeen || 0);
   });
-  const candidates = ranked.filter(function (x) { return (x.score || 0) > 0; }).slice(0, 15);
-  const recent = domains.slice().sort(function (a, b) { return (b.lastSeen || 0) - (a.lastSeen || 0); }).slice(0, 10);
-  let lines = ["V9.0 被动观察域名：" + domains.length + " / 最多保留 300 个", "域名候选（关键词启发式，仅供人工核实）"];
-  if (candidates.length) {
-    candidates.forEach(function (x) {
-      lines.push("[" + (x.score >= 3 ? "较可疑" : "待核查") + "] " + x.host +
-        " · " + x.label + " · " + (x.protocols || []).join("/") +
-        " · 采样 " + (x.samples || 1) + " 次");
-    });
-  } else {
-    lines.push("暂无带广告/营销关键词的域名；这不代表没有广告。");
-  }
-  lines.push("", "V8.1 指定接口分析线索：" + legacy.length);
-  legacy.slice().sort(function (a, b) { return (b.score || 0) - (a.score || 0) || (b.n || 0) - (a.n || 0); }).slice(0, 8).forEach(function (x) {
-    lines.push("[" + (x.score >= 3 ? "较强" : "待核查") + "] " + x.host + (x.path || "") + " ×" + (x.n || 1) + " · " + (x.tag || ""));
+  const lines = [
+    "已观察域名：" + domains.length + " / 最多保留 500 个",
+    "全量域名分类（关键词只影响分类，不影响采集）"
+  ];
+  ranked.slice(0, 35).forEach(function (x) {
+    lines.push("[" + (x.category || "未知/待分析") + "] " + x.host +
+      " · " + (x.protocols || []).join("/") +
+      " · 端口 " + ((x.ports || []).join("/") || "未知") +
+      " · 采样 " + (x.samples || 1) + " 次 · " + fmt(x.lastSeen));
+  });
+  if (!ranked.length) lines.push("暂无数据；请确认 Rule 模式、模块启用且流量经过规则列表。");
+  lines.push("", "V8.1 指定接口线索：" + legacy.length);
+  legacy.slice().sort(function (a, b) { return (b.score || 0) - (a.score || 0) || (b.n || 0) - (a.n || 0); }).slice(0, 6).forEach(function (x) {
+    lines.push("[" + (x.score >= 3 ? "较强候选" : "待核查") + "] " + x.host + (x.path || "") + " ×" + (x.n || 1));
   });
   if (!legacy.length) lines.push("暂无指定接口线索");
-  lines.push("", "最近观察");
-  recent.forEach(function (x) {
-    lines.push(x.host + " · " + (x.protocols || []).join("/") + " · " + fmt(x.lastSeen));
-  });
-  lines.push("", "说明：V9.0 的 SCRIPT 规则被动记录进入 Surge 规则引擎的连接目标域名与协议；不解密 HTTPS 内容、不记录 IP/URL/请求正文、不上传、不拦截。关键词评分不是广告定论；采样次数经过节流，不等于真实请求总数。");
-  $done({ title: "智能广告嗅探 V9.0", content: lines.join("\n"), style: "info" });
+  lines.push("", "边界：此处是经过 SCRIPT 规则时可见的连接元数据观察，不是解密所有请求内容。未解密 HTTPS 通常看不到完整 URL、请求头和正文；规则前置拒绝、Direct/Global 模式及未经过规则引擎的流量不会被此脚本记录。分类仅供人工复核，不自动拦截、不上传。");
+  $done({ title: "智能广告嗅探 V9.1", content: lines.join("\n"), style: "info" });
 })();
