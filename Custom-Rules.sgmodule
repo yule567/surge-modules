@@ -4,3 +4,4 @@
 
 [Rule]
 DOMAIN-SUFFIX,sntp.me,DIRECT
+DOMAIN-SUFFIX,autonavi.com,DIRECT
